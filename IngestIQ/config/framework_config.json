@@ -27,7 +27,8 @@
     "postgresql", 
     "oracle",
     "sqlserver",
-    "mongodb"
+    "mongodb",
+    "db2"
   ],
   "supported_targets": [
     "s3",
