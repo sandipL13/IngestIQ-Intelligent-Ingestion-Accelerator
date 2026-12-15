@@ -95,11 +95,7 @@ class ETLJob:
 
         self.loader = DataLoader(config)
         self.metadata = MetadataManager(config)
-<<<<<<< HEAD
         # self.audit = AuditManager(config)
-=======
-        self.audit = AuditManager(config)
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
     def execute(self):
         """Execute ETL job with multi-threading."""
@@ -171,17 +167,10 @@ class ETLJob:
                     # Monitor: Mark table as FAILED
                     # run_id was stored in table_info["_run_id"] at the start of _process_table
                     _failed_run_id = table.get("_run_id")
-<<<<<<< HEAD
                     # if _failed_run_id:
                     #     self.audit.update_monitor_end(
                     #         _failed_run_id, "FAILED", 0, 0, 0, None, str(e)
                     #     )
-=======
-                    if _failed_run_id:
-                        self.audit.update_monitor_end(
-                            _failed_run_id, "FAILED", 0, 0, 0, None, str(e)
-                        )
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
                     print(f" FAILED processing table {table['table_name']}: {str(e)}")
 
@@ -225,7 +214,6 @@ class ETLJob:
         # Insert audit records into Redshift
         # ---------------------------------
 
-<<<<<<< HEAD
         # if audit_records:
         #     print(f"Inserting {len(audit_records)} audit record(s)")
         #     try:
@@ -235,17 +223,6 @@ class ETLJob:
         #         import traceback
         #         traceback.print_exc()
         #         raise
-=======
-        if audit_records:
-            print(f"Inserting {len(audit_records)} audit record(s)")
-            try:
-                self.audit.insert_audit_records(audit_records)
-            except Exception as e:
-                print(f" Redshift Audit insertion failed: {str(e)}")
-                import traceback
-                traceback.print_exc()
-                raise
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         # ---------------------------------
         # Final Job Execution Summary
@@ -324,17 +301,10 @@ class ETLJob:
         # run_id is stored in table_info so the execute() except block
         # can also call update_monitor_end for FAILED cases.
         # ---------------------------------
-<<<<<<< HEAD
         # run_id = self.audit.insert_monitor_start(
         #     table_name, glue_job_run_id, self.config["database_name"]
         # )
         # table_info["_run_id"] = run_id
-=======
-        run_id = self.audit.insert_monitor_start(
-            table_name, glue_job_run_id, self.config["database_name"]
-        )
-        table_info["_run_id"] = run_id
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         # ---------------------------------
         # source_count: COUNT(*) directly on source DB
@@ -392,7 +362,6 @@ class ETLJob:
                         print(f"WARNING: Failed to delete query_path data for {table_name}: {str(qe)}")
 
             refresh_ts = _safe_timestamp(
-<<<<<<< HEAD
                 self.metadata.update_timestamp(table_name, df,table_info)
             )
 
@@ -402,17 +371,6 @@ class ETLJob:
             # self.audit.update_monitor_end(
             #     run_id, "SKIPPED", source_count, 0, count_difference, refresh_ts, None
             # )
-=======
-                self.metadata.update_timestamp(table_name, df)
-            )
-
-            self.metadata.update_row_counts(table_name, 0, load_type)
-
-            # Monitor: Mark table as SKIPPED
-            self.audit.update_monitor_end(
-                run_id, "SKIPPED", source_count, 0, count_difference, refresh_ts, None
-            )
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
             return {
                 "table": table_name,
@@ -470,14 +428,9 @@ class ETLJob:
         # ---------------------------------
 
         print(f"Writing to S3 for {table_name}....")
-<<<<<<< HEAD
         prefix=table_info.get("prefix")
 
         self.loader.load_to_storage(df_slim, table_name, load_type,prefix)
-=======
-
-        self.loader.load_to_storage(df_slim, table_name, load_type)
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         print(f"Completed writing to S3 for table: {table_name}")
 
@@ -497,17 +450,10 @@ class ETLJob:
         # ---------------------------------
 
         refresh_ts = _safe_timestamp(
-<<<<<<< HEAD
             self.metadata.update_timestamp(table_name, df,table_info)
         )
 
         self.metadata.update_row_counts(table_name, target_count, load_type,table_info)
-=======
-            self.metadata.update_timestamp(table_name, df)
-        )
-
-        self.metadata.update_row_counts(table_name, target_count, load_type)
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         # ---------------------------------
         # Free memory cache
@@ -516,15 +462,9 @@ class ETLJob:
         df.unpersist()
 
         # Monitor: Mark table as SUCCESS
-<<<<<<< HEAD
         # self.audit.update_monitor_end(
         #     run_id, "SUCCESS", source_count, target_count, count_difference, refresh_ts, None
         # )
-=======
-        self.audit.update_monitor_end(
-            run_id, "SUCCESS", source_count, target_count, count_difference, refresh_ts, None
-        )
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         return {
             "table": table_name,

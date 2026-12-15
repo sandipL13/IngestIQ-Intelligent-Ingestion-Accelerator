@@ -35,13 +35,8 @@ class DataExtractor:
         if source_type == "db2":
             secret_name = "db2-dms-ods-secrets"
         else:
-<<<<<<< HEAD
             # db_name = (self.config.get("database_name") or "").lower()
             secret_name = (self.config.get("secret_name") or "").lower()
-=======
-            db_name = (self.config.get("database_name") or "").lower()
-            secret_name = f"glue_{db_name}_creds"
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         print(f"Retrieving credentials from Secrets Manager for secret: {secret_name}")
         return self.secrets.get_secret(secret_name)
     
@@ -56,24 +51,15 @@ class DataExtractor:
             return None
 
         # Read with partitioning if configured
-<<<<<<< HEAD
         if table_info.get("is_partitioned") == True:
-=======
-        if table_info.get("is_partitioned") == "TRUE":
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             df = self._read_partitioned(query, table_info, table_name)
         else:
             df = self._read_simple(query, table_name)
 
         ist_now = from_utc_timestamp(current_timestamp(), "Asia/Kolkata")
         df = (
-<<<<<<< HEAD
             df.withColumn("inserted_date_time", ist_now)
                 .withColumn("modified_date_time", date_sub(to_date(ist_now), 1))
-=======
-            df.withColumn("insert_timestamp", ist_now)
-              .withColumn("business_date", date_sub(to_date(ist_now), 1))
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         )
 
         db_name = self.config.get("database_name", "")
@@ -90,10 +76,7 @@ class DataExtractor:
         count_query = self._build_count_query(
             table_name, load_type, table_info
         )
-<<<<<<< HEAD
         print(count_query)
-=======
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         if not count_query:
             print(f"No count query for {table_name} — returning 0")
@@ -109,7 +92,6 @@ class DataExtractor:
         else:
             dbtable = f"({count_query}) AS tmp"
 
-<<<<<<< HEAD
         JDBC_DRIVERS = {
             "sqlserver": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
             "mysql": "com.mysql.cj.jdbc.Driver",
@@ -120,16 +102,12 @@ class DataExtractor:
         driver = JDBC_DRIVERS.get(source_type)
 
         reader = (
-=======
-        count_df = (
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             self.spark.read
             .format("jdbc")
             .option("url", self.config["jdbc_url"])
             .option("dbtable", dbtable)
             .option("user", self.credentials["username"])
             .option("password", self.credentials["password"])
-<<<<<<< HEAD
         )
         if driver:
             reader = reader.option("driver", driver)
@@ -142,15 +120,10 @@ class DataExtractor:
         print(dbtable)
         print("=" * 100)
         count_df = reader.load()
-=======
-            .load()
-        )
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
         result = count_df.collect()[0][0]
         print(f"Source count for {table_name}: {result}")
         return int(result)
-<<<<<<< HEAD
     
     def _get_incremental_condition(self, col, offset):
         """Generate engine-specific date condition for CDC"""
@@ -168,8 +141,6 @@ class DataExtractor:
         else:
             # SQL Server (Original logic, implicit string-to-datetime cast works here)
             return f"{col} > CONVERT(VARCHAR(10), DATEADD(day, -{offset}, GETDATE()), 120)"
-=======
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
     def _build_count_query(self, table_name, load_type, table_info):
         """
@@ -191,19 +162,12 @@ class DataExtractor:
         # e.g. TO_TIMESTAMP ('...') -> TO_TIMESTAMP('...')  — safe no-op if already correct
         if filter_condition:
             filter_condition = re.sub(r'\b(TO_TIMESTAMP|TO_DATE|TO_CHAR)\s+\(', r'\1(', filter_condition)
-<<<<<<< HEAD
         print(filter_condition)
-=======
-
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         # 1. Custom SQL from S3 — wrap the whole query as a subquery
         if query_path:
             custom_sql = self._read_query_from_s3(query_path, database_name)
             if load_type == "cdc_load":
-<<<<<<< HEAD
                 print(1)
-=======
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 if filter_condition:
                     filter_str = filter_condition.strip()
                     if filter_str.upper().startswith("WHERE"):
@@ -212,18 +176,11 @@ class DataExtractor:
                 
                 incremental_cols = table_info.get("incremental_cols", [])
                 offset_days = table_info.get("offset_days", [])
-<<<<<<< HEAD
                 partition_col=[table_info.get("partition_col")]
                 if incremental_cols:
                     conditions = [
                         self._get_incremental_condition(col, offset)
                         for col, offset in zip(partition_col, offset_days)
-=======
-                if incremental_cols:
-                    conditions = [
-                        f"{col} > SYSDATE - {offset}"
-                        for col, offset in zip(incremental_cols, offset_days)
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                     ]
                     return f"SELECT COUNT(*) AS CNT FROM ({custom_sql}) src WHERE {' OR '.join(conditions)}"
             return f"SELECT COUNT(*) AS CNT FROM ({custom_sql}) src"  # no AS — Oracle compatible
@@ -233,12 +190,8 @@ class DataExtractor:
             return f"SELECT COUNT(*) AS CNT FROM {table_name}"
 
         # 3. CDC with explicit filter
-<<<<<<< HEAD
         if load_type == "cdc_load" and filter_condition!='':
             print(2)
-=======
-        if load_type == "cdc_load" and filter_condition:
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             return (
                 f"SELECT COUNT(*) AS CNT FROM {table_name} "
                 f"WHERE {filter_condition}"
@@ -246,11 +199,8 @@ class DataExtractor:
 
         # 4. Standard CDC with incremental columns
         if load_type == "cdc_load":
-<<<<<<< HEAD
             print(3)
             partition_col=[table_info.get("partition_col")]
-=======
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             incremental_cols = table_info.get("incremental_cols", [])
             offset_days = table_info.get("offset_days", [])
 
@@ -258,13 +208,8 @@ class DataExtractor:
                 return None
 
             conditions = [
-<<<<<<< HEAD
                 self._get_incremental_condition(col, offset)
                 for col, offset in zip(partition_col, offset_days)
-=======
-                f"{col} > SYSDATE - {offset}"
-                for col, offset in zip(incremental_cols, offset_days)
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             ]
 
             return (
@@ -304,20 +249,12 @@ class DataExtractor:
                 
                 incremental_cols = table_info.get("incremental_cols", [])
                 offset_days = table_info.get("offset_days", [])
-<<<<<<< HEAD
                 partition_col=[table_info.get("partition_col")]
                 if incremental_cols:
                     conditions = []
                     for col, offset in zip(partition_col, offset_days):
                         conditions.append(
                             self._get_incremental_condition(col, offset)
-=======
-                if incremental_cols:
-                    conditions = []
-                    for col, offset in zip(incremental_cols, offset_days):
-                        conditions.append(
-                            f"{col} > SYSDATE - {offset}"
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                         )
                     return f"SELECT * FROM ({custom_sql}) src WHERE {' OR '.join(conditions)}"
             return custom_sql
@@ -339,25 +276,14 @@ class DataExtractor:
 
             incremental_cols = table_info.get("incremental_cols", [])
             offset_days = table_info.get("offset_days", [])
-<<<<<<< HEAD
             partition_col=[table_info.get("partition_col")]
-=======
-
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             if not incremental_cols:
                 return None
 
             conditions = []
-<<<<<<< HEAD
             for col, offset in zip(partition_col, offset_days):
                 conditions.append(
                     self._get_incremental_condition(col, offset)
-=======
-
-            for col, offset in zip(incremental_cols, offset_days):
-                conditions.append(
-                    f"{col} > SYSDATE - {offset}"
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 )
 
             return f"""
@@ -395,22 +321,14 @@ class DataExtractor:
 
     def _read_partitioned(self, query, table_info, table_name=""):
 
-<<<<<<< HEAD
         partition_col = table_info.get('partition_col')
-=======
-        partition_col = table_info["partition_column"]
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         source_type = self.config.get("source_type", "").lower()
 
         if source_type == "oracle":
             bounds_query = f"SELECT MIN({partition_col}), MAX({partition_col}) FROM ({query})"
             db_query = f"({query}) tmp"
         else:
-<<<<<<< HEAD
             bounds_query = f"SELECT MIN({partition_col}) as min_val, MAX({partition_col}) as max_val FROM ({query}) AS tmp"
-=======
-            bounds_query = f"SELECT MIN({partition_col}), MAX({partition_col}) FROM ({query}) AS tmp"
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             db_query = f"({query}) AS tmp"
 
         bounds_df = self._read_simple(bounds_query, table_name)
@@ -485,7 +403,6 @@ class DataExtractor:
             else:
                 db_query = f"({query}) AS tmp"
             print(f"final query : {db_query}")
-<<<<<<< HEAD
             JDBC_DRIVERS = {
                 "sqlserver": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
                 "mysql": "com.mysql.cj.jdbc.Driver",
@@ -494,9 +411,6 @@ class DataExtractor:
                 "oracle": "oracle.jdbc.OracleDriver",
             }
             driver = JDBC_DRIVERS.get(source_type)
-=======
-
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             reader = (
                 self.spark.read
                 .format("jdbc")
@@ -506,11 +420,8 @@ class DataExtractor:
                 .option("password", self.credentials["password"])
                 .option("fetchsize", "5000")  # Fetch 5000 rows/round-trip — maximum performance
             )
-<<<<<<< HEAD
             if driver:
                 reader = reader.option("driver", driver)
-=======
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
 
             if source_type == "mysql":
                 reader = reader.option("useCursorFetch", "true")

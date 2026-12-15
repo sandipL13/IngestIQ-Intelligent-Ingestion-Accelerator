@@ -266,11 +266,7 @@ class DataLoader:
         print(f"Completed writing full data to archived_col for table: {table_name}")
     
 
-<<<<<<< HEAD
     def load_to_storage(self, df, table_name, load_type,prefix):
-=======
-    def load_to_storage(self, df, table_name, load_type):
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         """Load data to cloud storage"""
         if self.cloud_provider == "aws":
             self._load_to_s3(df, table_name, load_type,prefix)
@@ -328,19 +324,11 @@ class DataLoader:
         if original_db.upper() in ["LP", "LP-IL"]:
             path_db_part = f"{mapped_db}/{table_name}/{original_db}"
         else:
-<<<<<<< HEAD
             path_db_part = f"{table_name}"
         
         if storage_type == "s3":
             bucket = self.config["bucket_name"]
             return f"s3://{bucket}/{prefix}/{path_db_part}/{current_time.strftime('%Y-%m-%d')}/{current_time.strftime('%H')}/"
-=======
-            path_db_part = f"{mapped_db}/{table_name}"
-        
-        if storage_type == "s3":
-            bucket = self.config["bucket_name"]
-            return f"s3://{bucket}/{source_type}/{path_db_part}/{current_time.strftime('%Y-%m-%d')}/{current_time.strftime('%H')}/"
->>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         
         elif storage_type == "adls":
             storage_account = self.config["storage_account"]
