@@ -1,7 +1,7 @@
 """
 IngestIQ Job Router
 """
-from jobs.etl_job import ETLJob
+from IngestIQ.jobs.etl_job import ETLJob
 
 class JobRouter:
     def __init__(self, config):
@@ -11,7 +11,7 @@ class JobRouter:
         """Route to appropriate job based on source type"""
         source_type = self.config.get("source_type", "").lower()
         
-        if source_type in ["mysql", "postgresql", "oracle", "sqlserver"]:
+        if source_type in ["mysql", "postgresql", "oracle", "sqlserver", "db2"]:
             job = ETLJob(self.config)
             return job.execute()
         else:

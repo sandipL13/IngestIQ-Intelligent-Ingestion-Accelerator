@@ -1,9 +1,9 @@
 """
 IngestIQ Gateway - Main Orchestrator
 """
-from engine.router import JobRouter
-from utils.logger import Logger
-from utils.notification import NotificationManager
+from IngestIQ.engine.router import JobRouter
+from IngestIQ.utils.logger import Logger
+from IngestIQ.utils.notification import NotificationManager
 
 class IngestIQGateway:
     def __init__(self, config):
