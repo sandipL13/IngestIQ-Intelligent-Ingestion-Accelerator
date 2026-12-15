@@ -118,9 +118,14 @@ class MetadataManager:
                 "is_partitioned": item.get("is_partitioned"),
                 "frequency": item.get("frequency"),
                 "incremental_cols": self._get_incremental_cols(item),
+<<<<<<< HEAD
                 "offset_days": [int(item.get("offset_days", 0))],
                 "prefix":item.get("prefix"),
                 # "offset_days": item.get("frequency"),#self._get_offset_days(item),
+=======
+                # "offset_days": int(item.get("offset_days", 0))
+                "offset_days": self._get_offset_days(item),
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 "query_path": item.get("QUERY_PATH"),
                 "filter": item.get("filter"),
                 "database_name": database_name
@@ -135,7 +140,11 @@ class MetadataManager:
             ):
                 table_info["last_timestamp"] = self._get_last_timestamp_aws(
                     database_name,
+<<<<<<< HEAD
                     item["table_id"]
+=======
+                    item["table_name"]
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 )
             
             tables.append(table_info)
@@ -165,9 +174,15 @@ class MetadataManager:
 
         return offsets
 
+<<<<<<< HEAD
     def _get_last_timestamp_aws(self, database_name, table_id):
         """Get last timestamp from DynamoDB"""
         print(f"Fetching last timestamp for {database_name}.{table_id} from DynamoDB")
+=======
+    def _get_last_timestamp_aws(self, database_name, table_name):
+        """Get last timestamp from DynamoDB"""
+        print(f"Fetching last timestamp for {database_name}.{table_name} from DynamoDB")
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         try:
             response = self.run_time_table.get_item(
                 Key={"database_name": database_name, "table_id": table_id}
@@ -182,14 +197,24 @@ class MetadataManager:
                     except ValueError:
                         continue
                 # If neither format worked, log and return None
+<<<<<<< HEAD
                 print(f"WARNING: Could not parse timestamp '{timestamp}' for {table_id}")
         except Exception as e:
             print(f"WARNING: Error fetching last timestamp for {table_id}: {str(e)}")
+=======
+                print(f"WARNING: Could not parse timestamp '{timestamp}' for {table_name}")
+        except Exception as e:
+            print(f"WARNING: Error fetching last timestamp for {table_name}: {str(e)}")
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         return None
     
  
     
+<<<<<<< HEAD
     def update_timestamp(self, table_name, df,table_info):
+=======
+    def update_timestamp(self, table_name, df):
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         """Update last run timestamp after successful load"""
         database_name = self.config["database_name"]
         
@@ -203,7 +228,11 @@ class MetadataManager:
             self.run_time_table.update_item(
                 Key={
                     "database_name": database_name,
+<<<<<<< HEAD
                     "table_id": table_info.get('table_id')
+=======
+                    "table_name": table_name
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 },
                 UpdateExpression="SET refresh_timestamp = :refresh_ts",
                 ExpressionAttributeValues={
@@ -226,7 +255,11 @@ class MetadataManager:
             max_timestamp = str(max(timestamps))
             print(f"Latest timestamp for {database_name}.{table_name}: {max_timestamp}")
             if self.cloud_provider == "aws":
+<<<<<<< HEAD
                 return self._update_timestamp_aws(database_name, table_name, max_timestamp,table_info.get('table_id'))
+=======
+                return self._update_timestamp_aws(database_name, table_name, max_timestamp)
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 
             elif self.cloud_provider == "azure":
                 return self._update_timestamp_azure(database_name, table_name, max_timestamp)
@@ -242,7 +275,11 @@ class MetadataManager:
         self.run_time_table.update_item(
             Key={
                 "database_name": database_name,
+<<<<<<< HEAD
                 "table_id": table_id
+=======
+                "table_name": table_name
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
             },
             UpdateExpression="""
                 SET last_updated_on = :timestamp,
@@ -291,7 +328,11 @@ class MetadataManager:
         
         return []
 
+<<<<<<< HEAD
     def update_row_counts(self, table_name, row_count, load_type,table_info):
+=======
+    def update_row_counts(self, table_name, row_count, load_type):
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         """
         Update rows_fetched and total_rows in TABLE_RUN_TIME_METADATA.
 
@@ -302,10 +343,17 @@ class MetadataManager:
 
         if self.cloud_provider == "aws":
             self._update_row_counts_aws(
+<<<<<<< HEAD
                 database_name, table_name, row_count, load_type,table_info.get('table_id')
             )
 
     def _update_row_counts_aws(self, database_name, table_name, row_count, load_type,table_id):
+=======
+                database_name, table_name, row_count, load_type
+            )
+
+    def _update_row_counts_aws(self, database_name, table_name, row_count, load_type):
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         """Update row counts in DynamoDB TABLE_RUN_TIME_METADATA"""
         refresh_ts = datetime.now(
             ZoneInfo("Asia/Kolkata")
@@ -316,7 +364,11 @@ class MetadataManager:
             self.run_time_table.update_item(
                 Key={
                     "database_name": database_name,
+<<<<<<< HEAD
                     "table_id": table_id
+=======
+                    "table_name": table_name
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 },
                 UpdateExpression="SET rows_fetched = :rf, total_rows = :rf, refresh_timestamp = :refresh_ts",
                 ExpressionAttributeValues={
@@ -330,9 +382,15 @@ class MetadataManager:
             self.run_time_table.update_item(
                 Key={
                     "database_name": database_name,
+<<<<<<< HEAD
                     "table_id": table_id
                 },
                 UpdateExpression="SET rows_fetched = :rf, refresh_timestamp = :refresh_ts , total_rows =:rf",
+=======
+                    "table_name": table_name
+                },
+                UpdateExpression="SET rows_fetched = :rf, refresh_timestamp = :refresh_ts ADD total_rows :rf",
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
                 ExpressionAttributeValues={
                     ":rf": row_count,
                     ":refresh_ts": refresh_ts

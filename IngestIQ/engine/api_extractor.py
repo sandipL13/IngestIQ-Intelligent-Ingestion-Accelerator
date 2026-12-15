@@ -50,8 +50,13 @@ class ApiExtractor:
         df = self.spark.createDataFrame(records)
 
         df = (
+<<<<<<< HEAD
             df.withColumn("inserted_date_time", from_utc_timestamp(current_timestamp(), "Asia/Kolkata"))
               .withColumn("modified_date_time", date_sub(to_date(from_utc_timestamp(current_timestamp(), "Asia/Kolkata")), 1))
+=======
+            df.withColumn("insert_timestamp", from_utc_timestamp(current_timestamp(), "Asia/Kolkata"))
+              .withColumn("business_date", date_sub(to_date(from_utc_timestamp(current_timestamp(), "Asia/Kolkata")), 1))
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         )
 
         db_name = self.config.get("database_name", "")

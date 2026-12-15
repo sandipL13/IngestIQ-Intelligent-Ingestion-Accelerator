@@ -266,18 +266,31 @@ class DataLoader:
         print(f"Completed writing full data to archived_col for table: {table_name}")
     
 
+<<<<<<< HEAD
     def load_to_storage(self, df, table_name, load_type,prefix):
         """Load data to cloud storage"""
         if self.cloud_provider == "aws":
             self._load_to_s3(df, table_name, load_type,prefix)
+=======
+    def load_to_storage(self, df, table_name, load_type):
+        """Load data to cloud storage"""
+        if self.cloud_provider == "aws":
+            self._load_to_s3(df, table_name, load_type)
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         elif self.cloud_provider == "azure":
             self._load_to_adls(df, table_name, load_type)
         elif self.cloud_provider == "gcp":
             self._load_to_gcs(df, table_name, load_type)
     
+<<<<<<< HEAD
     def _load_to_s3(self, df, table_name, load_type,prefix):
         """Load data to S3"""
         target_path = self._get_storage_path("s3", table_name,prefix)
+=======
+    def _load_to_s3(self, df, table_name, load_type):
+        """Load data to S3"""
+        target_path = self._get_storage_path("s3", table_name)
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         write_mode = "overwrite" if load_type == "full_load" else "append"
 
         print(f"Writing to S3 path: {target_path} with load type: {load_type} and mode: {write_mode}")
@@ -310,7 +323,11 @@ class DataLoader:
             .option("maxRecordsPerFile", "1000000") \
             .parquet(target_path)
     
+<<<<<<< HEAD
     def _get_storage_path(self, storage_type, table_name,prefix):
+=======
+    def _get_storage_path(self, storage_type, table_name):
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         """Get cloud storage path"""
         ist = pytz.timezone("Asia/Kolkata")
         current_time = datetime.now(ist)
@@ -324,11 +341,19 @@ class DataLoader:
         if original_db.upper() in ["LP", "LP-IL"]:
             path_db_part = f"{mapped_db}/{table_name}/{original_db}"
         else:
+<<<<<<< HEAD
             path_db_part = f"{table_name}"
         
         if storage_type == "s3":
             bucket = self.config["bucket_name"]
             return f"s3://{bucket}/{prefix}/{path_db_part}/{current_time.strftime('%Y-%m-%d')}/{current_time.strftime('%H')}/"
+=======
+            path_db_part = f"{mapped_db}/{table_name}"
+        
+        if storage_type == "s3":
+            bucket = self.config["bucket_name"]
+            return f"s3://{bucket}/{source_type}/{path_db_part}/{current_time.strftime('%Y-%m-%d')}/{current_time.strftime('%H')}/"
+>>>>>>> 7041f6fcad2ac0b931f866f87cfa91775ed749b0
         
         elif storage_type == "adls":
             storage_account = self.config["storage_account"]
