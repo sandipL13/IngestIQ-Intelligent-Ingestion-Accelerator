@@ -82,6 +82,43 @@ class MetadataManager:
             self.client = boto3.resource("dynamodb", region_name=self.config.get("region", "ap-south-1"))
             self.run_time_table = self.client.Table("TABLE_RUN_TIME_METADATA")
             self.load_type_table = self.client.Table("TABLE_LOAD_TYPE")
+
+    def _runtime_key(self, database_name, table_name, table_id=None):
+        """Build a runtime metadata key, preferring table_name."""
+        if table_id:
+            try:
+                response = self.run_time_table.get_item(
+                    Key={"database_name": database_name, "table_name": table_name}
+                )
+                if "Item" in response:
+                    return {"database_name": database_name, "table_name": table_name}
+            except Exception:
+                pass
+
+        return {"database_name": database_name, "table_name": table_name}
+
+    def _runtime_key_for_update(self, database_name, table_name, table_id=None):
+        """Use table_name for new records and table_id for legacy records."""
+        try:
+            response = self.run_time_table.get_item(
+                Key={"database_name": database_name, "table_name": table_name}
+            )
+            if "Item" in response:
+                return {"database_name": database_name, "table_name": table_name}
+        except Exception:
+            pass
+
+        if table_id:
+            try:
+                response = self.run_time_table.get_item(
+                    Key={"database_name": database_name, "table_id": table_id}
+                )
+                if "Item" in response:
+                    return {"database_name": database_name, "table_id": table_id}
+            except Exception:
+                pass
+
+        return {"database_name": database_name, "table_name": table_name}
         
     
     def get_tables_to_process(self):
@@ -118,11 +155,16 @@ class MetadataManager:
                 "is_partitioned": item.get("is_partitioned"),
                 "frequency": item.get("frequency"),
                 "incremental_cols": self._get_incremental_cols(item),
-                "offset_days": [int(item.get("offset_days", 0))],
-                "prefix":item.get("prefix"),
-                # "offset_days": item.get("frequency"),#self._get_offset_days(item),
+                "incremental_field": item.get("incremental_field"),
+                "incremental_field_type": item.get("incremental_field_type"),
+                "offset_days": self._get_offset_days(item),
+                "prefix": item.get("prefix"),
                 "query_path": item.get("QUERY_PATH"),
                 "filter": item.get("filter"),
+                "mongo_filter": item.get("mongo_filter"),
+                "source_database": item.get("source_database"),
+                "source_collection": item.get("source_collection"),
+                "projection": item.get("projection"),
                 "database_name": database_name
             }
             
@@ -135,7 +177,8 @@ class MetadataManager:
             ):
                 table_info["last_timestamp"] = self._get_last_timestamp_aws(
                     database_name,
-                    item["table_id"]
+                    item["table_name"],
+                    item.get("table_id"),
                 )
             
             tables.append(table_info)
@@ -165,13 +208,25 @@ class MetadataManager:
 
         return offsets
 
-    def _get_last_timestamp_aws(self, database_name, table_id):
-        """Get last timestamp from DynamoDB"""
-        print(f"Fetching last timestamp for {database_name}.{table_id} from DynamoDB")
+    def _get_last_timestamp_aws(self, database_name, table_name, table_id=None):
+        """Get last timestamp from DynamoDB."""
+        print(f"Fetching last timestamp for {database_name}.{table_name} from DynamoDB")
         try:
-            response = self.run_time_table.get_item(
-                Key={"database_name": database_name, "table_id": table_id}
-            )
+            response = {}
+            try:
+                response = self.run_time_table.get_item(
+                    Key={"database_name": database_name, "table_name": table_name}
+                )
+            except Exception:
+                if table_id:
+                    response = self.run_time_table.get_item(
+                        Key={"database_name": database_name, "table_id": table_id}
+                    )
+
+            if "Item" not in response and table_id:
+                response = self.run_time_table.get_item(
+                    Key={"database_name": database_name, "table_id": table_id}
+                )
             if "Item" in response:
                 timestamp = response["Item"]["last_updated_on"]
                 # Try all formats: with microseconds, without, and date-only
@@ -182,9 +237,9 @@ class MetadataManager:
                     except ValueError:
                         continue
                 # If neither format worked, log and return None
-                print(f"WARNING: Could not parse timestamp '{timestamp}' for {table_id}")
+                print(f"WARNING: Could not parse timestamp '{timestamp}' for {table_name}")
         except Exception as e:
-            print(f"WARNING: Error fetching last timestamp for {table_id}: {str(e)}")
+            print(f"WARNING: Error fetching last timestamp for {table_name}: {str(e)}")
         return None
     
  
@@ -200,11 +255,13 @@ class MetadataManager:
                 ZoneInfo("Asia/Kolkata")
             ).strftime("%Y-%m-%d %H:%M:%S.%f")
 
+            runtime_key = self._runtime_key_for_update(
+                database_name,
+                table_name,
+                table_info.get("table_id"),
+            )
             self.run_time_table.update_item(
-                Key={
-                    "database_name": database_name,
-                    "table_id": table_info.get('table_id')
-                },
+                Key=runtime_key,
                 UpdateExpression="SET refresh_timestamp = :refresh_ts",
                 ExpressionAttributeValues={
                     ":refresh_ts": refresh_ts
@@ -239,11 +296,13 @@ class MetadataManager:
             ZoneInfo("Asia/Kolkata")
         ).strftime("%Y-%m-%d %H:%M:%S.%f")
 
+        runtime_key = self._runtime_key_for_update(
+            database_name,
+            table_name,
+            table_id,
+        )
         self.run_time_table.update_item(
-            Key={
-                "database_name": database_name,
-                "table_id": table_id
-            },
+            Key=runtime_key,
             UpdateExpression="""
                 SET last_updated_on = :timestamp,
                     refresh_timestamp = :refresh_ts
@@ -268,11 +327,28 @@ class MetadataManager:
         database_name = self.config["database_name"]
         
         if self.cloud_provider == "aws":
-            response = self.load_type_table.get_item(
-                Key={"database_name": database_name, "table_id": table_id}
-            )
+            try:
+                response = self.load_type_table.get_item(
+                    Key={"database_name": database_name, "table_name": table_name}
+                )
+            except Exception:
+                response = {}
+
+            if "Item" not in response and table_id:
+                try:
+                    response = self.load_type_table.get_item(
+                        Key={"database_name": database_name, "table_id": table_id}
+                    )
+                except Exception:
+                    response = {}
             if "Item" in response:
-                return self._get_incremental_cols(response["Item"])
+                item = response["Item"]
+                incremental_cols = self._get_incremental_cols(item)
+                if incremental_cols:
+                    return incremental_cols
+                incremental_field = item.get("incremental_field")
+                if incremental_field:
+                    return [incremental_field]
         
         elif self.cloud_provider == "azure":
             try:
@@ -313,11 +389,13 @@ class MetadataManager:
 
         if load_type == "full_load":
             # RESET — total = only what we just wrote (old data is archived)
+            runtime_key = self._runtime_key_for_update(
+                database_name,
+                table_name,
+                table_id,
+            )
             self.run_time_table.update_item(
-                Key={
-                    "database_name": database_name,
-                    "table_id": table_id
-                },
+                Key=runtime_key,
                 UpdateExpression="SET rows_fetched = :rf, total_rows = :rf, refresh_timestamp = :refresh_ts",
                 ExpressionAttributeValues={
                     ":rf": row_count,
@@ -327,11 +405,13 @@ class MetadataManager:
         else:
             # CDC ACCUMULATE — atomically add new rows to running total
             # ADD treats a missing attribute as 0, so first-time CDC works too
+            runtime_key = self._runtime_key_for_update(
+                database_name,
+                table_name,
+                table_id,
+            )
             self.run_time_table.update_item(
-                Key={
-                    "database_name": database_name,
-                    "table_id": table_id
-                },
+                Key=runtime_key,
                 UpdateExpression="SET rows_fetched = :rf, refresh_timestamp = :refresh_ts , total_rows =:rf",
                 ExpressionAttributeValues={
                     ":rf": row_count,

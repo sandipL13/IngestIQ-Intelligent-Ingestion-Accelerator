@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from IngestIQ.engine.extractor import DataExtractor
 from IngestIQ.engine.api_extractor import ApiExtractor
+from IngestIQ.engine.mongo_extractor import MongoExtractor
 from IngestIQ.engine.loader import DataLoader
 
 from IngestIQ.utils.metadata import MetadataManager
@@ -84,6 +85,9 @@ class ETLJob:
             "db2"
         ]:
             self.extractor = DataExtractor(config)
+
+        elif source_type == "mongodb":
+            self.extractor = MongoExtractor(config)
 
         elif source_type == "api":
             self.extractor = ApiExtractor(config)

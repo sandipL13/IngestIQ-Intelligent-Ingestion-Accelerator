@@ -219,6 +219,49 @@ config = {
 }
 ```
 
+### MongoDB Metadata
+
+Use `database_name` as the Glue/EMR job database name and `table_name` as the Mongo collection name.
+
+```json
+{
+  "database_name": "mongodb_sales",
+  "table_name": "orders",
+  "source_database": "sales",
+  "source_collection": "orders",
+  "load_type": "cdc_load",
+  "frequency": "daily",
+  "incremental_field": "updatedAt",
+  "incremental_col1": "updatedAt",
+  "offset_days1": 1,
+  "mongo_filter": "{\"status\":{\"$ne\":\"deleted\"}}"
+}
+```
+
+The setup script creates both Secrets Manager credentials and these DynamoDB entries:
+
+```powershell
+$env:MONGO_URI = "mongodb://host:27017/sales"
+python .\scripts\setup_mongo_source.py `
+  --database-name mongodb_sales `
+  --source-database sales `
+  --collection orders `
+  --secret-name mongodb-sales-credentials `
+  --frequency daily `
+  --load-type cdc_load `
+  --incremental-field updatedAt `
+  --incremental-offset-days 1
+```
+
+For host-based authentication, provide `--mongo-host` and set `MONGO_USERNAME` and `MONGO_PASSWORD` instead of `MONGO_URI`.
+
+The AWS role executing Glue or EMR needs:
+- `secretsmanager:GetSecretValue` for the Mongo secret.
+- DynamoDB read/write permissions for `TABLE_LOAD_TYPE` and `TABLE_RUN_TIME_METADATA`.
+- S3 read/write permissions for the configured bucket.
+
+Glue and EMR also require the MongoDB Spark Connector package/JAR compatible with their Spark and Scala versions.
+
 ---
 
 ## 6. Running Jobs
@@ -236,6 +279,25 @@ aws glue start-job-run \
     "--thread_count": "4",
     "--bucket_name": "data-bucket",
     "--region": "ap-south-1"
+  }'
+```
+
+### AWS MongoDB Glue
+
+Pass the Mongo secret and database name through Glue job arguments:
+
+```bash
+aws glue start-job-run \
+  --job-name "ingestiq-mongodb" \
+  --arguments '{
+    "--database_name": "mongodb_sales",
+    "--source_type": "mongodb",
+    "--frequency": "daily",
+    "--mongo_database": "sales",
+    "--mongo_secret_name": "mongodb-sales-credentials",
+    "--bucket_name": "data-bucket",
+    "--region": "ap-south-1",
+    "--thread_count": "4"
   }'
 ```
 

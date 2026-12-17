@@ -22,6 +22,8 @@ def main():
         "base_url",
         "auth_type",
         "secret_name",
+        "mongo_secret_name",
+        "mongo_database",
         "sf_database",
         "sf_schema",
         "sf_warehouse",
@@ -58,6 +60,10 @@ def main():
         "base_url": args.get("base_url"),
         "auth_type": args.get("auth_type"),
         "secret_name": args.get("secret_name"),
+
+        # MongoDB
+        "mongo_secret_name": args.get("mongo_secret_name"),
+        "mongo_database": args.get("mongo_database"),
 
         # Storage
         "bucket_name": args.get(
